@@ -1,0 +1,44 @@
+using UnityEngine;
+using Unity.Netcode;
+
+public abstract class PaddleController : NetworkBehaviour, ICollidable
+{
+    [SerializeField] protected float speed = 10f;
+    protected Rigidbody2D rb;
+
+    // NetworkVariable for syncing Y position
+    protected NetworkVariable<float> yPosition = new NetworkVariable<float>();
+
+    protected virtual void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
+    protected virtual void Update()
+    {
+        if (IsOwner)
+        {
+            float move = GetMovementInput();
+            rb.velocity = new Vector2(0, move * speed);
+
+            // Update network value
+            yPosition.Value = transform.position.y;
+        }
+        else
+        {
+            // Non-owner: follow network value
+            transform.position = new Vector3(
+                transform.position.x,
+                yPosition.Value,
+                transform.position.z
+            );
+        }
+    }
+
+    protected abstract float GetMovementInput();
+
+    public virtual void OnHit(Collision2D collision)
+    {
+        Debug.Log("Paddle hit");
+    }
+}
